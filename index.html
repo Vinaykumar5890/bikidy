@@ -1,0 +1,89 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Simple To‑Do List with Video</title>
+  <style>
+    body { font-family: Arial, sans-serif; margin: 0; padding: 20px; background: #f5f5f5; }
+    h1 { text-align: center; }
+    form { display: flex; flex-direction: column; gap: 10px; max-width: 500px; margin: auto; }
+    input, textarea, button { padding: 10px; font-size: 1em; }
+    input, textarea { width: 100%; border: 1px solid #ccc; border-radius: 5px; }
+    button { border: none; background: #007bff; color: #fff; cursor: pointer; border-radius: 5px; }
+    button:hover { background: #0056b3; }
+    .todo-list { max-width: 500px; margin: 20px auto; display: flex; flex-direction: column; gap: 10px; }
+    .todo { background: #fff; padding: 10px; border-radius: 5px; box-shadow: 0 2px 5px rgba(0,0,0,0.1); }
+    .todo img, .todo video { max-width: 100%; height: auto; border-radius: 5px; margin-top: 10px; }
+    @media (max-width: 600px) {
+      body { padding: 10px; }
+    }
+  </style>
+</head>
+<body>
+  <h1>Simple To‑Do List</h1>
+  <form id="todoForm">
+    <input id="title" type="text" placeholder="Title" required />
+    <textarea id="description" placeholder="Description"></textarea>
+    <input id="media" type="file" accept="image/*,video/*" />
+    <button type="submit">Add To‑Do</button>
+  </form>
+  <div class="todo-list" id="todoList"></div>
+
+  <script>
+    const form = document.getElementById('todoForm');
+    const titleInput = document.getElementById('title');
+    const descInput = document.getElementById('description');
+    const mediaInput = document.getElementById('media');
+    const todoList = document.getElementById('todoList');
+    let todos = JSON.parse(localStorage.getItem('todos_simple') || '[]');
+
+    function saveTodos() {
+      try {
+        localStorage.setItem('todos_simple', JSON.stringify(todos));
+      } catch (e) {
+        if (e.name === 'QuotaExceededError') {
+          alert('Storage full! Please delete some todos.');
+        }
+      }
+    }
+
+    function renderTodos() {
+      todoList.innerHTML = '';
+      todos.forEach(todo => {
+        const div = document.createElement('div');
+        div.className = 'todo';
+        div.innerHTML = `<h3>${todo.title}</h3><p>${todo.description || ''}</p>`;
+        if (todo.media && todo.mediaType.startsWith('image')) {
+          const img = document.createElement('img'); img.src = todo.media; div.appendChild(img);
+        } else if (todo.media && todo.mediaType.startsWith('video')) {
+          const vid = document.createElement('video'); vid.src = todo.media; vid.controls = true; div.appendChild(vid);
+        }
+        todoList.appendChild(div);
+      });
+    }
+
+    form.addEventListener('submit', e => {
+      e.preventDefault();
+      const title = titleInput.value.trim();
+      const description = descInput.value.trim();
+      const file = mediaInput.files[0];
+      if (!title) return alert('Title required');
+
+      if (file) {
+        const reader = new FileReader();
+        reader.onload = () => {
+          todos.push({ title, description, media: reader.result, mediaType: file.type });
+          saveTodos(); renderTodos(); form.reset();
+        };
+        reader.readAsDataURL(file);
+      } else {
+        todos.push({ title, description, media: null, mediaType: null });
+        saveTodos(); renderTodos(); form.reset();
+      }
+    });
+
+    renderTodos();
+  </script>
+</body>
+</html>
